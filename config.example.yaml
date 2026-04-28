@@ -14,5 +14,10 @@ stores:
 # CSV output path. Optional. Default: output/store_timings_<date>.csv
 output_path: output/store_timings.csv
 
+# Which sides to OCR. Values: both | open | close. Default: both.
+# Use "open" to skip last_10sec entirely (e.g. when running for today's date
+# before stores have closed); "close" to skip first_10sec.
+sides: both
+
 # Delete downloaded videos from temp/ after OCR? Default: false.
 delete_after_ocr: false

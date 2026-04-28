@@ -6,7 +6,7 @@ from pathlib import Path
 
 from src import config as config_mod
 from src import csv_writer, frames, ocr, s3_client
-from src.csv_writer import ABSENT, FAILED, NO_OCR, Row
+from src.csv_writer import ABSENT, FAILED, NO_OCR, NOT_CHECKED, Row
 
 TEMP_DIR = Path("temp")
 LOGS_DIR = Path("logs")
@@ -73,10 +73,19 @@ def run(cfg: config_mod.Config) -> int:
     rows: list[Row] = []
     downloaded: list[Path] = []
 
+    do_open = cfg.sides in ("both", "open")
+    do_close = cfg.sides in ("both", "close")
+
     for i, store_id in enumerate(cfg.stores, start=1):
         log.info("[%d/%d] %s", i, len(cfg.stores), store_id)
-        open_time, open_remark = _process_side(cfg, store_id, "first_10sec", downloaded)
-        close_time, close_remark = _process_side(cfg, store_id, "last_10sec", downloaded)
+        if do_open:
+            open_time, open_remark = _process_side(cfg, store_id, "first_10sec", downloaded)
+        else:
+            open_time, open_remark = "", NOT_CHECKED
+        if do_close:
+            close_time, close_remark = _process_side(cfg, store_id, "last_10sec", downloaded)
+        else:
+            close_time, close_remark = "", NOT_CHECKED
         rows.append(Row(
             store_id=store_id,
             open_time=open_time,

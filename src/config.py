@@ -14,9 +14,11 @@ class Config:
     stores: list[str]
     output_path: str
     delete_after_ocr: bool
+    sides: str  # "both" | "open" | "close"
 
 
 _REQUIRED = ("bucket", "client_id", "stores")
+_VALID_SIDES = ("both", "open", "close")
 
 
 def load(path: str) -> Config:
@@ -54,6 +56,12 @@ def load(path: str) -> Config:
     output_path = str(raw.get("output_path") or f"output/store_timings_{run_date.isoformat()}.csv")
     delete_after_ocr = bool(raw.get("delete_after_ocr", False))
 
+    sides = str(raw.get("sides") or "both").lower()
+    if sides not in _VALID_SIDES:
+        raise ValueError(
+            f"Config field 'sides' must be one of {_VALID_SIDES}, got {sides!r}"
+        )
+
     return Config(
         bucket=bucket,
         client_id=client_id,
@@ -61,4 +69,5 @@ def load(path: str) -> Config:
         stores=stores,
         output_path=output_path,
         delete_after_ocr=delete_after_ocr,
+        sides=sides,
     )

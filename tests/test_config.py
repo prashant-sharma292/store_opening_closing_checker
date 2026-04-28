@@ -114,3 +114,38 @@ stores:
 def test_missing_file_raises(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         load(str(tmp_path / "nope.yaml"))
+
+
+def test_sides_defaults_to_both(tmp_path: Path) -> None:
+    path = _write_yaml(tmp_path, """
+bucket: b
+client_id: c
+stores:
+  - s1
+""")
+    cfg = load(path)
+    assert cfg.sides == "both"
+
+
+def test_sides_open(tmp_path: Path) -> None:
+    path = _write_yaml(tmp_path, """
+bucket: b
+client_id: c
+stores:
+  - s1
+sides: open
+""")
+    cfg = load(path)
+    assert cfg.sides == "open"
+
+
+def test_sides_invalid_value_raises(tmp_path: Path) -> None:
+    path = _write_yaml(tmp_path, """
+bucket: b
+client_id: c
+stores:
+  - s1
+sides: morning
+""")
+    with pytest.raises(ValueError, match="sides"):
+        load(path)

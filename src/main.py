@@ -1,5 +1,6 @@
 import argparse
 import logging
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -107,6 +108,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Could not initialise logging: {e}", file=sys.stderr)
         return 2
     log = logging.getLogger("main")
+
+    if shutil.which("tesseract") is None:
+        log.error(
+            "Tesseract OCR engine not found on PATH. "
+            "Install it: sudo apt install tesseract-ocr"
+        )
+        return 2
 
     try:
         cfg = config_mod.load(args.config)

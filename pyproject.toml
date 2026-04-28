@@ -1,7 +1,7 @@
 [project]
 name = "store-opening-closing-checker"
 version = "0.1.0"
-description = "Add your description here"
+description = "Download daily store opening/closing surveillance clips from S3, named in config order, for manual timestamp review."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

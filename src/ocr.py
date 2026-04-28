@@ -1,6 +1,5 @@
 import re
 
-import cv2
 import numpy as np
 import pytesseract
 
@@ -12,12 +11,20 @@ _TIMESTAMP_RE = re.compile(
     re.DOTALL,
 )
 
-# Crop the top-left region where the timestamp is burned in.
-# Values are fractions of the frame's height and width.
-CROP_HEIGHT_FRAC = 0.08
-CROP_WIDTH_FRAC = 0.25
+# Crop the top-left region where the burned-in timestamp lives.
+# The overlay is a roughly fixed-pixel-size element (~30-40px tall, ~400-500px wide)
+# regardless of camera resolution. To handle frames of any size or aspect ratio,
+# take the LARGER of a generous percentage and a fixed pixel floor, capped at the
+# actual frame dimensions.
+CROP_HEIGHT_FRAC = 0.15
+CROP_WIDTH_FRAC = 0.45
+MIN_CROP_HEIGHT_PX = 150
+MIN_CROP_WIDTH_PX = 500
 
-_TESS_CONFIG = "--psm 7 -c tessedit_char_whitelist=0123456789:- "
+# psm=6 (assume a uniform block of text) is robust on the raw color crop.
+# Avoid a character whitelist — it caused Tesseract to drop digits whenever
+# they sat next to letters like "Sun" in the timestamp string.
+_TESS_CONFIG = "--psm 6"
 
 
 def parse_timestamp_string(raw: str) -> str | None:
@@ -31,17 +38,16 @@ def parse_timestamp_string(raw: str) -> str | None:
 
 
 def read_timestamp(frame: np.ndarray) -> str | None:
-    """Crop top-left, threshold, OCR, and parse. Returns 'YYYY-MM-DD HH:MM:SS' or None."""
+    """Crop top-left, OCR, parse. Returns 'YYYY-MM-DD HH:MM:SS' or None."""
     if frame is None or frame.size == 0:
         return None
 
     h, w = frame.shape[:2]
-    crop = frame[0:int(h * CROP_HEIGHT_FRAC), 0:int(w * CROP_WIDTH_FRAC)]
+    crop_h = min(h, max(MIN_CROP_HEIGHT_PX, int(h * CROP_HEIGHT_FRAC)))
+    crop_w = min(w, max(MIN_CROP_WIDTH_PX, int(w * CROP_WIDTH_FRAC)))
+    crop = frame[0:crop_h, 0:crop_w]
     if crop.size == 0:
         return None
 
-    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
-    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-
-    raw_text = pytesseract.image_to_string(thresh, config=_TESS_CONFIG)
+    raw_text = pytesseract.image_to_string(crop, config=_TESS_CONFIG)
     return parse_timestamp_string(raw_text)

@@ -7,6 +7,7 @@ dist/
 
 # Project-specific
 config.yaml
+stores.txt
 temp/
 output/
 logs/

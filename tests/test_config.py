@@ -114,6 +114,71 @@ sides: open
     assert cfg.sides == "open"
 
 
+def test_stores_file_loads_one_per_line(tmp_path: Path) -> None:
+    stores_path = tmp_path / "stores.txt"
+    stores_path.write_text("a\nb\nc\n", encoding="utf-8")
+    path = _write_yaml(tmp_path, f"""
+bucket: b
+client_id: c
+stores_file: {stores_path}
+""")
+    cfg = load(path)
+    assert cfg.stores == ["a", "b", "c"]
+
+
+def test_stores_file_ignores_blank_lines_and_comments(tmp_path: Path) -> None:
+    stores_path = tmp_path / "stores.txt"
+    stores_path.write_text(
+        "# header comment\n"
+        "alpha\n"
+        "\n"
+        "  # indented comment\n"
+        "beta\n"
+        "  gamma  \n",
+        encoding="utf-8",
+    )
+    path = _write_yaml(tmp_path, f"""
+bucket: b
+client_id: c
+stores_file: {stores_path}
+""")
+    cfg = load(path)
+    assert cfg.stores == ["alpha", "beta", "gamma"]
+
+
+def test_stores_file_missing_raises(tmp_path: Path) -> None:
+    path = _write_yaml(tmp_path, f"""
+bucket: b
+client_id: c
+stores_file: {tmp_path}/nope.txt
+""")
+    with pytest.raises(FileNotFoundError, match="stores_file"):
+        load(path)
+
+
+def test_both_stores_and_stores_file_raises(tmp_path: Path) -> None:
+    stores_path = tmp_path / "stores.txt"
+    stores_path.write_text("x\n", encoding="utf-8")
+    path = _write_yaml(tmp_path, f"""
+bucket: b
+client_id: c
+stores:
+  - inline
+stores_file: {stores_path}
+""")
+    with pytest.raises(ValueError, match="not both"):
+        load(path)
+
+
+def test_neither_stores_nor_stores_file_raises(tmp_path: Path) -> None:
+    path = _write_yaml(tmp_path, """
+bucket: b
+client_id: c
+""")
+    with pytest.raises(ValueError, match="stores"):
+        load(path)
+
+
 def test_sides_invalid_value_raises(tmp_path: Path) -> None:
     path = _write_yaml(tmp_path, """
 bucket: b

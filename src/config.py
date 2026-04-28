@@ -15,8 +15,26 @@ class Config:
     sides: str  # "both" | "open" | "close"
 
 
-_REQUIRED = ("bucket", "client_id", "stores")
+_REQUIRED = ("bucket", "client_id")
 _VALID_SIDES = ("both", "open", "close")
+
+
+def _load_stores_file(path: str) -> list[str]:
+    """Read store IDs from a plain text file, one per line.
+
+    Blank lines and lines starting with '#' (after stripping) are skipped.
+    """
+    p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"stores_file not found: {path}")
+    stores: list[str] = []
+    with p.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            stores.append(stripped)
+    return stores
 
 
 def load(path: str) -> Config:
@@ -34,10 +52,22 @@ def load(path: str) -> Config:
     bucket = str(raw["bucket"])
     client_id = str(raw["client_id"])
 
-    stores_raw = raw["stores"]
-    if not isinstance(stores_raw, list) or not all(isinstance(s, str) for s in stores_raw):
-        raise ValueError("Config field 'stores' must be a list of strings")
-    stores = list(stores_raw)
+    stores_raw = raw.get("stores")
+    stores_file = raw.get("stores_file")
+    if stores_raw and stores_file:
+        raise ValueError(
+            "Set either 'stores' (inline list) or 'stores_file' (path), not both"
+        )
+    if stores_file:
+        stores = _load_stores_file(str(stores_file))
+    elif stores_raw:
+        if not isinstance(stores_raw, list) or not all(isinstance(s, str) for s in stores_raw):
+            raise ValueError("Config field 'stores' must be a list of strings")
+        stores = list(stores_raw)
+    else:
+        raise ValueError("Config requires either 'stores' (list) or 'stores_file' (path)")
+    if not stores:
+        raise ValueError("Resolved store list is empty — nothing to download")
 
     date_raw = raw.get("date")
     if date_raw in (None, ""):

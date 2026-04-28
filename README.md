@@ -15,7 +15,9 @@ Downloads `<date>_first_10sec.mp4` and/or `<date>_last_10sec.mp4` clips from S3 
 ```bash
 uv sync
 cp config.example.yaml config.yaml
-# Edit config.yaml: client_id, stores, optional date, sides
+# Edit config.yaml: client_id, optional date, sides
+# Either list stores inline in config.yaml under `stores:`,
+# OR paste them one-per-line into stores.txt and reference it via `stores_file: stores.txt`.
 ```
 
 ## Run

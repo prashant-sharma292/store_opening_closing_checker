@@ -6,11 +6,17 @@ client_id: davaindia
 # If omitted or null, today's date is used.
 date: 2026-04-26
 
-# Stores to download, in this order. Folder names exactly as in S3.
-# Files in temp/ are saved with a numeric index prefix that matches this order.
-stores:
-  - davaindia_CDLIOC0021
-  - davaindia_CGJBAR0022
+# Stores can be specified two ways. Pick one:
+#
+# (A) Inline list in this YAML file. Easy for short lists.
+# stores:
+#   - davaindia_CDLIOC0021
+#   - davaindia_CGJBAR0022
+#
+# (B) Path to a plain-text file with one store ID per line.
+#     Easier for long lists you want to paste/edit in a text editor.
+#     Blank lines and lines starting with '#' are ignored.
+stores_file: stores.txt
 
 # Which sides to download. Values: both | open | close. Default: both.
 # - both:  download first_10sec.mp4 and last_10sec.mp4 per store

@@ -5,6 +5,7 @@ from pathlib import Path
 FAILED = "failed"
 ABSENT = "absent"
 NO_OCR = "no-ocr"
+NOT_CHECKED = "not-checked"
 
 
 @dataclass

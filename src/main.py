@@ -40,15 +40,16 @@ def _process_side(
     log = logging.getLogger("main")
     log.info("  ↓ %s.mp4 ...", kind)
 
-    local = s3_client.download(
+    result = s3_client.download(
         cfg.bucket, cfg.client_id, store_id, cfg.date, kind, TEMP_DIR
     )
-    if local is None:
+    if result is None:
         log.info("    not found in S3 (or s3 error)")
         return FAILED, ABSENT
+    local, was_cached = result
 
     downloaded.append(local)
-    log.info("    downloaded → %s", local.name)
+    log.info("    %s → %s", "cached" if was_cached else "downloaded", local.name)
 
     sample_kind = "first" if kind == "first_10sec" else "last"
     attempts = 0

@@ -31,15 +31,21 @@ def download(
     run_date: date,
     kind: VideoKind,
     dest_dir: Path,
-) -> Path | None:
-    """Download an expected video from S3.
+) -> tuple[Path, bool] | None:
+    """Download an expected video from S3, or use the local cache if present.
 
-    Returns the local path on success, or None if the key does not exist or
-    a transient error persists after boto3's retries.
+    Returns ``(local_path, was_cached)`` on success, or ``None`` if the key
+    does not exist in S3 or a transient error persists after boto3's retries.
     """
     key = build_s3_key(client_id, store_id, run_date, kind)
     dest_dir.mkdir(parents=True, exist_ok=True)
     local = dest_dir / f"{store_id}__{run_date.isoformat()}_{kind}.mp4"
+
+    # Skip the round-trip to S3 if we already have a non-empty file at this path.
+    # The local filename includes both store_id and date, so collisions across
+    # runs only happen for the exact same (store, date, kind) tuple.
+    if local.exists() and local.stat().st_size > 0:
+        return local, True
 
     client = _make_client()
     try:
@@ -55,4 +61,4 @@ def download(
         logger.warning("s3-transient-error: s3://%s/%s err=%r", bucket, key, e)
         return None
 
-    return local
+    return local, False

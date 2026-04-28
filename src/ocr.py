@@ -44,11 +44,35 @@ def _get_reader():
     return _reader
 
 
+def _is_valid_timestamp(yyyy: str, mm: str, dd: str, hh: str, mi: str, ss: str) -> bool:
+    """Sanity-check parsed timestamp components against real calendar/clock ranges.
+
+    Rejects cases where OCR matched the digit pattern but produced impossible
+    values (e.g. seconds = 70, month = 28, hours = 98). Year tolerated within
+    1900-2100 — narrower checks would require the config date and the spec
+    explicitly says we use the OCR'd date as-is.
+    """
+    try:
+        y, m, d, h, mi_, s = int(yyyy), int(mm), int(dd), int(hh), int(mi), int(ss)
+    except ValueError:
+        return False
+    return (
+        1900 <= y <= 2100
+        and 1 <= m <= 12
+        and 1 <= d <= 31
+        and 0 <= h <= 23
+        and 0 <= mi_ <= 59
+        and 0 <= s <= 59
+    )
+
+
 def parse_timestamp_string(raw: str) -> str | None:
     """Parse OCR'd timestamp text into 'YYYY-MM-DD HH:MM:SS', or None.
 
     Tolerates common OCR confusions (O→0, I→1, etc.) and varied separators
-    (':', ';', '.', '*', whitespace, etc.) between digits.
+    (':', ';', '.', '*', whitespace, etc.) between digits. Returns None if
+    the parsed values are not a valid calendar date / wall-clock time, so
+    callers can keep trying other frames.
     """
     if not raw:
         return None
@@ -61,7 +85,11 @@ def parse_timestamp_string(raw: str) -> str | None:
     t = _TIME_RE.search(s, d.end())
     if not t:
         return None
-    return f"{d.group(3)}-{d.group(1)}-{d.group(2)} {t.group(1)}:{t.group(2)}:{t.group(3)}"
+    yyyy, mm, dd = d.group(3), d.group(1), d.group(2)
+    hh, mi, ss = t.group(1), t.group(2), t.group(3)
+    if not _is_valid_timestamp(yyyy, mm, dd, hh, mi, ss):
+        return None
+    return f"{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}"
 
 
 def read_timestamp(frame: np.ndarray) -> str | None:

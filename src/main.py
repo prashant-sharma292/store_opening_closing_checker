@@ -53,7 +53,7 @@ def _process_side(
     sample_kind = "first" if kind == "first_10sec" else "last"
     attempts = 0
     try:
-        for frame in frames.sample(local, kind=sample_kind, n=6):
+        for frame in frames.sample(local, kind=sample_kind, n=10):
             attempts += 1
             timestamp = ocr.read_timestamp(frame)
             if timestamp is not None:

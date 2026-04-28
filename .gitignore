@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+
+# Project-specific
+config.yaml
+temp/
+output/
+logs/
+.env

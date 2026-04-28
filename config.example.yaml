@@ -1,0 +1,18 @@
+# AWS / S3
+bucket: proactai-videostorage
+client_id: davaindia
+
+# Date to process. Optional. Format: YYYY-MM-DD.
+# If omitted or null, today's date is used.
+date: 2026-04-26
+
+# Stores to process, in this order. Folder names exactly as in S3.
+stores:
+  - davaindia_CDLIOC0021
+  - davaindia_CGJBAR0022
+
+# CSV output path. Optional. Default: output/store_timings_<date>.csv
+output_path: output/store_timings.csv
+
+# Delete downloaded videos from temp/ after OCR? Default: false.
+delete_after_ocr: false

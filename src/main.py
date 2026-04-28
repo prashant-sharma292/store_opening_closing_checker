@@ -1,6 +1,5 @@
 import argparse
 import logging
-import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -51,19 +50,21 @@ def _process_side(
     downloaded.append(local)
     log.info("    downloaded → %s", local.name)
 
+    sample_kind = "first" if kind == "first_10sec" else "last"
+    attempts = 0
     try:
-        frame = frames.first(local) if kind == "first_10sec" else frames.last(local)
+        for frame in frames.sample(local, kind=sample_kind, n=6):
+            attempts += 1
+            timestamp = ocr.read_timestamp(frame)
+            if timestamp is not None:
+                log.info("    ✓ %s (frame attempt %d)", timestamp, attempts)
+                return timestamp, ""
     except frames.FrameReadError as e:
         log.warning("    read-error: %s", e)
         return FAILED, ABSENT
 
-    timestamp = ocr.read_timestamp(frame)
-    if timestamp is None:
-        log.info("    ✗ OCR could not read timestamp")
-        return FAILED, NO_OCR
-
-    log.info("    ✓ %s", timestamp)
-    return timestamp, ""
+    log.info("    ✗ OCR could not read timestamp (tried %d frames)", attempts)
+    return FAILED, NO_OCR
 
 
 def run(cfg: config_mod.Config) -> int:
@@ -108,13 +109,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Could not initialise logging: {e}", file=sys.stderr)
         return 2
     log = logging.getLogger("main")
-
-    if shutil.which("tesseract") is None:
-        log.error(
-            "Tesseract OCR engine not found on PATH. "
-            "Install it: sudo apt install tesseract-ocr"
-        )
-        return 2
 
     try:
         cfg = config_mod.load(args.config)

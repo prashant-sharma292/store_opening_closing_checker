@@ -1,15 +1,11 @@
-import shutil
-
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from src.ocr import read_timestamp
 
-pytestmark = pytest.mark.skipif(
-    shutil.which("tesseract") is None,
-    reason="Tesseract OCR engine not installed (run: sudo apt install tesseract-ocr)",
-)
+# These tests load the EasyOCR model. First run downloads ~64 MB of weights
+# to ~/.EasyOCR; subsequent runs use the cache.
 
 
 _FONT_CANDIDATES = [

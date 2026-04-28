@@ -12,8 +12,6 @@ class Config:
     client_id: str
     date: date_cls
     stores: list[str]
-    output_path: str
-    delete_after_ocr: bool
     sides: str  # "both" | "open" | "close"
 
 
@@ -53,9 +51,6 @@ def load(path: str) -> Config:
         except ValueError as e:
             raise ValueError(f"Config field 'date' must be YYYY-MM-DD: {date_raw!r}") from e
 
-    output_path = str(raw.get("output_path") or f"output/store_timings_{run_date.isoformat()}.csv")
-    delete_after_ocr = bool(raw.get("delete_after_ocr", False))
-
     sides = str(raw.get("sides") or "both").lower()
     if sides not in _VALID_SIDES:
         raise ValueError(
@@ -67,7 +62,5 @@ def load(path: str) -> Config:
         client_id=client_id,
         date=run_date,
         stores=stores,
-        output_path=output_path,
-        delete_after_ocr=delete_after_ocr,
         sides=sides,
     )

@@ -2,22 +2,19 @@
 bucket: proactai-videostorage
 client_id: davaindia
 
-# Date to process. Optional. Format: YYYY-MM-DD.
+# Date to download. Optional. Format: YYYY-MM-DD.
 # If omitted or null, today's date is used.
 date: 2026-04-26
 
-# Stores to process, in this order. Folder names exactly as in S3.
+# Stores to download, in this order. Folder names exactly as in S3.
+# Files in temp/ are saved with a numeric index prefix that matches this order.
 stores:
   - davaindia_CDLIOC0021
   - davaindia_CGJBAR0022
 
-# CSV output path. Optional. Default: output/store_timings_<date>.csv
-output_path: output/store_timings.csv
-
-# Which sides to OCR. Values: both | open | close. Default: both.
-# Use "open" to skip last_10sec entirely (e.g. when running for today's date
-# before stores have closed); "close" to skip first_10sec.
+# Which sides to download. Values: both | open | close. Default: both.
+# - both:  download first_10sec.mp4 and last_10sec.mp4 per store
+# - open:  download only first_10sec.mp4 (useful for running on today's date
+#          before stores have closed)
+# - close: download only last_10sec.mp4
 sides: both
-
-# Delete downloaded videos from temp/ after OCR? Default: false.
-delete_after_ocr: false

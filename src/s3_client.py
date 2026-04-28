@@ -24,6 +24,12 @@ def _make_client():
     return boto3.client("s3", config=cfg)
 
 
+def _suffix(store_id: str, run_date: date, kind: VideoKind) -> str:
+    """The store/date/kind tail that uniquely identifies a cached video,
+    independent of the index prefix."""
+    return f"{store_id}__{run_date.isoformat()}_{kind}.mp4"
+
+
 def download(
     bucket: str,
     client_id: str,
@@ -31,25 +37,43 @@ def download(
     run_date: date,
     kind: VideoKind,
     dest_dir: Path,
+    index: int,
+    index_width: int = 2,
 ) -> tuple[Path, bool] | None:
-    """Download an expected video from S3, or use the local cache if present.
+    """Download an expected video from S3, or reuse a cached copy if present.
+
+    Files are saved as ``<NN>_<store_id>__<date>_<kind>.mp4`` so they sort
+    in the order the stores appear in the config. If a previously-cached file
+    for the same (store, date, kind) exists under a different index prefix,
+    it gets renamed to the current index — that way a config reorder does
+    not trigger a re-download.
 
     Returns ``(local_path, was_cached)`` on success, or ``None`` if the key
     does not exist in S3 or a transient error persists after boto3's retries.
     """
     key = build_s3_key(client_id, store_id, run_date, kind)
     dest_dir.mkdir(parents=True, exist_ok=True)
-    local = dest_dir / f"{store_id}__{run_date.isoformat()}_{kind}.mp4"
 
-    # Skip the round-trip to S3 if we already have a non-empty file at this path.
-    # The local filename includes both store_id and date, so collisions across
-    # runs only happen for the exact same (store, date, kind) tuple.
-    if local.exists() and local.stat().st_size > 0:
-        return local, True
+    suffix = _suffix(store_id, run_date, kind)
+    expected = dest_dir / f"{index:0{index_width}d}_{suffix}"
+
+    # Look for any cached file matching this (store, date, kind), regardless
+    # of index prefix. If found at a different path, rename it to `expected`
+    # so the on-disk order matches the current config.
+    for cached in dest_dir.iterdir():
+        if not cached.is_file():
+            continue
+        if not cached.name.endswith(suffix):
+            continue
+        if cached.stat().st_size <= 0:
+            continue
+        if cached != expected:
+            cached.rename(expected)
+        return expected, True
 
     client = _make_client()
     try:
-        client.download_file(bucket, key, str(local))
+        client.download_file(bucket, key, str(expected))
     except ClientError as e:
         code = e.response.get("Error", {}).get("Code", "")
         if code in ("404", "NoSuchKey"):
@@ -61,4 +85,4 @@ def download(
         logger.warning("s3-transient-error: s3://%s/%s err=%r", bucket, key, e)
         return None
 
-    return local, False
+    return expected, False

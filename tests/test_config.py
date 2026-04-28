@@ -20,8 +20,7 @@ date: 2026-04-26
 stores:
   - davaindia_CDLIOC0021
   - davaindia_CGJBAR0022
-output_path: output/run.csv
-delete_after_ocr: true
+sides: open
 """)
     cfg = load(path)
 
@@ -29,8 +28,7 @@ delete_after_ocr: true
     assert cfg.client_id == "davaindia"
     assert cfg.date == date_cls(2026, 4, 26)
     assert cfg.stores == ["davaindia_CDLIOC0021", "davaindia_CGJBAR0022"]
-    assert cfg.output_path == "output/run.csv"
-    assert cfg.delete_after_ocr is True
+    assert cfg.sides == "open"
 
 
 def test_date_defaults_to_today_when_missing(tmp_path: Path) -> None:
@@ -54,29 +52,6 @@ stores:
 """)
     cfg = load(path)
     assert cfg.date == date_cls.today()
-
-
-def test_output_path_defaults_to_dated_name(tmp_path: Path) -> None:
-    path = _write_yaml(tmp_path, """
-bucket: b
-client_id: c
-date: 2026-04-26
-stores:
-  - s1
-""")
-    cfg = load(path)
-    assert cfg.output_path == "output/store_timings_2026-04-26.csv"
-
-
-def test_delete_after_ocr_defaults_to_false(tmp_path: Path) -> None:
-    path = _write_yaml(tmp_path, """
-bucket: b
-client_id: c
-stores:
-  - s1
-""")
-    cfg = load(path)
-    assert cfg.delete_after_ocr is False
 
 
 def test_missing_required_field_raises(tmp_path: Path) -> None:
